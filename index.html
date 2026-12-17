@@ -441,6 +441,49 @@
     footer { display: none; }
   }
 </style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  .view-tabs{display:flex;justify-content:center;gap:.5rem;padding:.6rem 1rem;background:var(--ocean-dark);}
+  .view-tabs button{border:1px solid rgba(255,255,255,.35);background:transparent;color:#cfe6f1;padding:.45rem 1.3rem;border-radius:999px;font-size:.95rem;cursor:pointer;font-family:inherit;}
+  .view-tabs button.active{background:var(--accent);color:#0a2540;border-color:var(--accent);font-weight:600;}
+  #mapView{display:none;position:relative;}
+  #mapView.show{display:block;}
+  #map{height:calc(100vh - 210px);min-height:460px;background:#aad3df;}
+  .map-hint{position:absolute;z-index:500;left:50%;top:10px;transform:translateX(-50%);background:rgba(10,37,64,.88);color:#fff;padding:.35rem .9rem;border-radius:999px;font-size:.8rem;pointer-events:none;white-space:nowrap;}
+  .map-home{position:absolute;z-index:500;right:10px;top:10px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:.4rem .8rem;font-size:.85rem;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25);font-family:inherit;}
+  .mk-wrap{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);width:140px;pointer-events:auto;}
+  .mk{display:flex;flex-direction:column;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;color:#fff;font-weight:700;line-height:1.05;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;transition:transform .15s;}
+  .mk:hover{transform:scale(1.15);}
+  .mk small{font-size:.58rem;font-weight:500;opacity:.9;}
+  .mk.c{background:#0a2540;width:56px;height:56px;font-size:1.05rem;}
+  .mk.r{background:#0e7490;}
+  .mk.s{background:#f08a24;width:38px;height:38px;font-size:.9rem;}
+  .mk-label{margin-top:3px;font-size:.72rem;font-weight:600;color:#0a2540;background:rgba(255,255,255,.88);padding:0 .4rem;border-radius:4px;text-align:center;max-width:140px;}
+  #siteModal{display:none;position:fixed;inset:0;z-index:2000;background:rgba(5,20,35,.72);align-items:center;justify-content:center;padding:1rem;}
+  #siteModal.open{display:flex;}
+  .sm-box{background:#fff;border-radius:14px;width:min(980px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5);}
+  .sm-head{padding:1rem 1.3rem;background:linear-gradient(135deg,var(--ocean-dark),var(--ocean-mid));color:#fff;display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;}
+  .sm-head h2{font-size:1.2rem;}
+  .sm-head p{font-size:.82rem;opacity:.85;margin-top:.2rem;}
+  .sm-x{background:none;border:none;color:#fff;font-size:1.8rem;line-height:1;cursor:pointer;}
+  .sm-body{padding:1rem;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.8rem;}
+  .sm-card{border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;background:#fff;transition:box-shadow .15s,transform .15s;position:relative;}
+  .sm-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.2);transform:translateY(-2px);}
+  .sm-card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#dde;}
+  .sm-card .n{position:absolute;top:6px;right:6px;background:rgba(10,37,64,.85);color:#fff;font-size:.7rem;border-radius:999px;padding:0 .5rem;}
+  .sm-card div.t{padding:.45rem .6rem;}
+  .sm-cn{font-size:.88rem;font-weight:600;}
+  .sm-sci{font-size:.72rem;font-style:italic;color:var(--muted);}
+  #mapViewer{display:none;position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,.92);flex-direction:column;align-items:center;justify-content:center;}
+  #mapViewer.open{display:flex;}
+  #mapViewer img{max-width:94vw;max-height:76vh;object-fit:contain;}
+  #mv-cap{color:#fff;margin-top:.8rem;text-align:center;font-size:.9rem;line-height:1.6;padding:0 1rem;}
+  #mv-cap a{color:var(--accent);cursor:pointer;text-decoration:underline;}
+  #mapViewer .mv-btn{position:absolute;top:50%;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:2.4rem;width:48px;height:64px;cursor:pointer;border-radius:8px;}
+  #mapViewer .mv-prev{left:12px}#mapViewer .mv-next{right:12px}
+  #mapViewer .mv-close{position:absolute;top:10px;right:16px;background:none;border:none;color:#fff;font-size:2.2rem;cursor:pointer;}
+</style>
 </head>
 <body>
 
@@ -449,6 +492,11 @@
   <p>Nudibranch Personal Field Atlas</p>
   <div class="header-meta">潛水攝影個人紀錄 · 持續更新中</div>
 </header>
+<div class="view-tabs">
+  <button id="tab-atlas" class="active" onclick="switchView('atlas')">📖 圖鑑</button>
+  <button id="tab-map" onclick="switchView('map')">🗺️ 潛點地圖</button>
+</div>
+
 
 <nav class="controls">
   <input type="text" id="searchInput" placeholder="🔍 搜尋名稱、學名、地點…" oninput="filterCards()">
@@ -486,6 +534,25 @@
 </div>
 
 <main class="grid" id="grid"></main>
+
+<div id="mapView">
+  <div class="map-hint" id="mapHint">點選圖釘放大：國家 → 地區 → 潛點</div>
+  <button class="map-home" onclick="mapHome()">🌏 回到世界</button>
+  <div id="map"></div>
+</div>
+<div id="siteModal" onclick="if(event.target===this)closeSite()">
+  <div class="sm-box">
+    <div class="sm-head"><div><h2 id="sm-title"></h2><p id="sm-sub"></p></div><button class="sm-x" onclick="closeSite()">×</button></div>
+    <div class="sm-body" id="sm-body"></div>
+  </div>
+</div>
+<div id="mapViewer" onclick="if(event.target===this)closeMV()">
+  <button class="mv-close" onclick="closeMV()">×</button>
+  <button class="mv-btn mv-prev" onclick="mvShift(-1)">&#8249;</button>
+  <img id="mv-img" src="" alt="">
+  <div id="mv-cap"></div>
+  <button class="mv-btn mv-next" onclick="mvShift(1)">&#8250;</button>
+</div>
 
 <footer>
   本圖譜由個人潛水記錄整理，分類參考海蛞蝓圖鑑。如有錯誤歡迎指正。
@@ -2559,6 +2626,136 @@ function initSwipes() {
 buildFilters();
 filterCards();
 setTimeout(initSwipes, 100);
+</script>
+<script>
+// ═════ 潛點地圖 ═════
+const MAP_SITES = {"藍洞Blue Hole": [22.35178, 120.36712], "龍洞灣4號潛點-和美國小": [25.11308, 121.91902], "Crystal Bay": [-8.71547, 115.45627], "White Beach": [9.98529, 123.36758], "Ronda Bay Marine Sanctuary": [9.99873, 123.37861], "衫福": [22.33929, 120.36248], "衫福漁港破沈船": [22.34053, 120.35968], "潮境公園": [25.14436, 121.80494], "Sardines Run": [9.95024, 123.36497], "蝙蝠洞": [25.12681, 121.83248], "Talisay": [9.94317, 123.36756], "Mines of Moai": [9.95346, 123.36582], "Manta Point": [-8.79547, 115.52553], "Panagsama Beach": [9.94898, 123.36496], "ROYAL GARDEN": [9.51899, 123.68938], "Gato Island": [11.44608, 124.02097], "Sampalan": [-8.69705, 115.5833], "Magic Island House Reef": [9.93252, 123.37736], "Sunrise": [9.55945, 123.81042], "Pamilacan Island": [9.49078, 123.92441], "Lapus Lapus, Malapascua": [11.34527, 124.10716], "Laguna": [11.9654, 121.93841], "Bangag": [9.99793, 123.37415], "龍洞1.5": [25.11711, 121.91744], "Kasai Wall": [9.96272, 123.3676], "Bantigi": [11.34785, 124.11788], "Lighthouse": [11.34258, 124.10907], "杉福": [22.33924, 120.36253], "龍洞1.5號": [25.11711, 121.91744]};
+const MAP_SITE_OF = {"1:0": "藍洞Blue Hole", "1:1": "龍洞灣4號潛點-和美國小", "3:0": "Crystal Bay", "3:2": "White Beach", "4:1": "Ronda Bay Marine Sanctuary", "6:3": "衫福", "7:0": "藍洞Blue Hole", "7:1": "衫福漁港破沈船", "7:3": "潮境公園", "7:4": "衫福", "7:5": "潮境公園", "8:0": "潮境公園", "9:0": "潮境公園", "9:1": "衫福漁港破沈船", "9:2": "Ronda Bay Marine Sanctuary", "9:3": "Ronda Bay Marine Sanctuary", "9:4": "Sardines Run", "9:5": "龍洞灣4號潛點-和美國小", "9:6": "龍洞灣4號潛點-和美國小", "9:7": "蝙蝠洞", "9:8": "潮境公園", "10:0": "藍洞Blue Hole", "10:1": "Talisay", "10:2": "蝙蝠洞", "10:3": "蝙蝠洞", "10:4": "Mines of Moai", "11:0": "藍洞Blue Hole", "12:0": "衫福", "13:0": "潮境公園", "13:1": "潮境公園", "13:2": "潮境公園", "13:3": "衫福", "13:4": "衫福", "13:5": "衫福漁港破沈船", "13:6": "龍洞灣4號潛點-和美國小", "13:7": "蝙蝠洞", "13:8": "蝙蝠洞", "13:9": "蝙蝠洞", "13:10": "蝙蝠洞", "13:11": "衫福", "13:12": "潮境公園", "13:13": "潮境公園", "13:14": "潮境公園", "14:0": "衫福漁港破沈船", "15:0": "衫福", "15:1": "衫福", "16:0": "Manta Point", "16:1": "Panagsama Beach", "16:2": "ROYAL GARDEN", "16:3": "Gato Island", "17:0": "Sampalan", "17:1": "Sampalan", "17:2": "Sampalan", "18:0": "Sampalan", "18:1": "Sampalan", "19:0": "Sampalan", "19:1": "龍洞灣4號潛點-和美國小", "19:2": "龍洞灣4號潛點-和美國小", "19:3": "龍洞灣4號潛點-和美國小", "19:4": "White Beach", "19:5": "Talisay", "19:6": "Ronda Bay Marine Sanctuary", "19:7": "Gato Island", "19:8": "Gato Island", "19:9": "龍洞灣4號潛點-和美國小", "19:10": "龍洞灣4號潛點-和美國小", "19:11": "龍洞灣4號潛點-和美國小", "19:12": "衫福", "19:13": "潮境公園", "19:14": "潮境公園", "20:0": "衫福", "20:1": "衫福", "21:0": "White Beach", "21:1": "Magic Island House Reef", "21:2": "White Beach", "21:3": "Sunrise", "22:0": "Crystal Bay", "23:0": "Sunrise", "23:1": "Sunrise", "23:2": "蝙蝠洞", "24:0": "Pamilacan Island", "25:0": "龍洞灣4號潛點-和美國小", "25:1": "龍洞灣4號潛點-和美國小", "25:2": "Panagsama Beach", "25:3": "Talisay", "25:4": "Talisay", "25:5": "Panagsama Beach", "25:6": "龍洞灣4號潛點-和美國小", "25:7": "龍洞灣4號潛點-和美國小", "25:8": "蝙蝠洞", "25:9": "蝙蝠洞", "25:10": "蝙蝠洞", "27:0": "潮境公園", "27:1": "潮境公園", "27:2": "潮境公園", "27:3": "蝙蝠洞", "27:4": "蝙蝠洞", "27:5": "潮境公園", "27:6": "蝙蝠洞", "27:7": "蝙蝠洞", "28:0": "潮境公園", "28:1": "潮境公園", "28:2": "蝙蝠洞", "28:3": "蝙蝠洞", "28:4": "蝙蝠洞", "28:5": "潮境公園", "28:6": "潮境公園", "28:7": "潮境公園", "30:0": "Mines of Moai", "30:1": "潮境公園", "30:2": "潮境公園", "30:3": "潮境公園", "30:4": "潮境公園", "30:5": "蝙蝠洞", "31:0": "Sardines Run", "31:1": "Sardines Run", "31:2": "Sardines Run", "31:3": "Sardines Run", "31:4": "Gato Island", "33:0": "Mines of Moai", "33:1": "Mines of Moai", "33:2": "Gato Island", "34:0": "Ronda Bay Marine Sanctuary", "34:1": "Ronda Bay Marine Sanctuary", "34:2": "Lapus Lapus, Malapascua", "34:3": "Lapus Lapus, Malapascua", "35:0": "Laguna", "35:1": "Laguna", "37:0": "Talisay", "38:0": "Magic Island House Reef", "38:1": "Magic Island House Reef", "39:0": "Bangag", "40:0": "Talisay", "41:0": "Talisay", "43:0": "Mines of Moai", "43:1": "Mines of Moai", "43:2": "Gato Island", "43:3": "龍洞灣4號潛點-和美國小", "43:4": "龍洞1.5", "44:0": "Ronda Bay Marine Sanctuary", "44:1": "Ronda Bay Marine Sanctuary", "44:2": "Ronda Bay Marine Sanctuary", "45:0": "Talisay", "46:0": "Sardines Run", "47:0": "Ronda Bay Marine Sanctuary", "48:0": "White Beach", "49:0": "Kasai Wall", "50:0": "Ronda Bay Marine Sanctuary", "51:0": "Gato Island", "52:0": "Gato Island", "53:0": "Bantigi", "54:0": "Gato Island", "54:1": "龍洞灣4號潛點-和美國小", "54:2": "蝙蝠洞", "54:3": "蝙蝠洞", "54:5": "潮境公園", "55:0": "Lighthouse", "56:0": "龍洞灣4號潛點-和美國小", "56:1": "蝙蝠洞", "57:0": "龍洞灣4號潛點-和美國小", "58:0": "龍洞灣4號潛點-和美國小", "58:1": "龍洞灣4號潛點-和美國小", "59:0": "龍洞灣4號潛點-和美國小", "59:1": "蝙蝠洞", "60:0": "蝙蝠洞", "60:1": "蝙蝠洞", "60:2": "蝙蝠洞", "61:0": "蝙蝠洞", "62:0": "蝙蝠洞", "62:1": "蝙蝠洞", "63:0": "蝙蝠洞", "63:1": "蝙蝠洞", "65:0": "杉福", "65:1": "蝙蝠洞", "65:2": "潮境公園", "66:0": "杉福", "67:0": "潮境公園", "70:0": "潮境公園", "70:1": "潮境公園", "70:2": "龍洞1.5號", "70:3": "龍洞1.5號", "71:0": "潮境公園", "71:1": "蝙蝠洞", "72:0": "蝙蝠洞", "73:0": "蝙蝠洞", "73:1": "蝙蝠洞", "74:0": "蝙蝠洞", "74:1": "蝙蝠洞", "74:2": "蝙蝠洞", "74:3": "蝙蝠洞", "75:0": "蝙蝠洞", "76:0": "蝙蝠洞", "77:0": "蝙蝠洞", "78:0": "蝙蝠洞", "78:1": "蝙蝠洞", "78:2": "蝙蝠洞", "79:0": "蝙蝠洞", "79:1": "蝙蝠洞", "79:2": "蝙蝠洞", "79:3": "蝙蝠洞", "79:4": "蝙蝠洞", "79:5": "蝙蝠洞", "79:6": "蝙蝠洞", "80:0": "蝙蝠洞", "81:0": "蝙蝠洞", "82:0": "蝙蝠洞", "85:0": "潮境公園", "85:1": "潮境公園", "86:0": "蝙蝠洞", "86:1": "蝙蝠洞", "87:0": "潮境公園", "88:0": "蝙蝠洞", "88:1": "蝙蝠洞", "88:2": "蝙蝠洞", "88:3": "蝙蝠洞", "89:0": "蝙蝠洞", "90:0": "蝙蝠洞", "91:0": "蝙蝠洞", "92:0": "蝙蝠洞", "95:0": "龍洞1.5號", "96:0": "龍洞1.5", "97:0": "蝙蝠洞", "97:1": "蝙蝠洞", "98:0": "衫福", "98:1": "Panagsama Beach", "98:2": "Panagsama Beach"};
+const MAP_REGIONS = {"東北角": {"country": "台灣", "lat": 25.12, "lng": 121.87, "keys": ["蝙蝠洞", "龍洞", "潮境"]}, "小琉球": {"country": "台灣", "lat": 22.34, "lng": 120.37, "keys": ["小琉球"]}, "蘭嶼": {"country": "台灣", "lat": 22.04, "lng": 121.55, "keys": ["蘭嶼"]}, "杜馬蓋地": {"country": "菲律賓", "lat": 9.31, "lng": 123.31, "keys": ["杜馬"]}, "墨寶": {"country": "菲律賓", "lat": 9.95, "lng": 123.37, "keys": ["墨寶", "Moalboal"]}, "馬拉帕斯夸": {"country": "菲律賓", "lat": 11.34, "lng": 124.11, "keys": ["馬拉"]}, "薄荷島": {"country": "菲律賓", "lat": 9.55, "lng": 123.77, "keys": ["薄荷"]}, "長灘島": {"country": "菲律賓", "lat": 11.97, "lng": 121.93, "keys": ["長灘"]}, "宿霧 拉普拉普": {"country": "菲律賓", "lat": 10.31, "lng": 123.95, "keys": ["拉普拉普"]}, "努沙佩尼達": {"country": "印尼", "lat": -8.7, "lng": 115.53, "keys": ["努沙"]}, "沖繩": {"country": "日本", "lat": 26.5, "lng": 127.85, "keys": ["沖繩"]}};   // 地區: {country, lat, lng, keys:[地點關鍵字]}
+const SITE_ALIAS={'杉福':'衫福','龍洞1.5':'龍洞1.5號'};
+const COUNTRY_KEYS = {'台灣':'台灣','菲律賓':'菲律賓','印尼':'印尼','日本':'日本'};
+let mapObj=null, lyC=null, lyR=null, lyS=null, mapTree=null;
+
+function regionOf(loc){
+  for (const [name,r] of Object.entries(MAP_REGIONS)) if (r.keys.some(k=>loc.includes(k))) return name;
+  return null;
+}
+function buildMapTree(){
+  const tree={};  // country -> region -> site -> {lat,lng, items:{id:[{idx,s}]}}
+  DATA.forEach(d => (d.sightings||[]).forEach((s,idx)=>{
+    if(!s.location) return;
+    const rn = regionOf(s.location); if(!rn) return;
+    const R = MAP_REGIONS[rn];
+    let sn = s.site || MAP_SITE_OF[d.id+':'+idx]; sn = SITE_ALIAS[sn]||sn;
+    let name, lat, lng;
+    if (sn && MAP_SITES[sn]) { name=sn; [lat,lng]=MAP_SITES[sn]; }
+    else { name='（潛點未記錄）'; lat=R.lat; lng=R.lng; }
+    const c=(tree[R.country] ||= {});
+    const r=(c[rn] ||= {});
+    const st=(r[name] ||= {lat,lng,items:{}});
+    (st.items[d.id] ||= []).push({idx,s});
+  }));
+  return tree;
+}
+function nSp(st){return Object.keys(st.items).length}
+function nPhotos(st){return Object.values(st.items).reduce((a,v)=>a+v.length,0)}
+function mkIcon(cls,num,label,sub){
+  return L.divIcon({className:'',iconSize:[0,0],html:
+   `<div class="mk-wrap"><div class="mk ${cls}">${num}<small>${sub}</small></div><div class="mk-label">${label}</div></div>`});
+}
+function initMap(){
+  if (typeof L==='undefined'){document.getElementById('map').innerHTML='<p style="padding:2rem">地圖需要網路連線才能載入（Leaflet / OpenStreetMap）。</p>';return;}
+  mapObj=L.map('map',{worldCopyJump:true,minZoom:2,zoomControl:true}).setView([14,118],3);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(mapObj);
+  lyC=L.layerGroup(); lyR=L.layerGroup(); lyS=L.layerGroup();
+  mapTree=buildMapTree();
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  for (const [cn,regs] of Object.entries(mapTree)){
+    const rpos=[], cSp=new Set(); const sBounds=[];
+    for (const [rn,sites] of Object.entries(regs)){
+      const pts=Object.values(sites), rSp=new Set();
+      pts.forEach(p=>{Object.keys(p.items).forEach(k=>{rSp.add(k);cSp.add(k)});sBounds.push([p.lat,p.lng]);});
+      const rb=pts.map(p=>[p.lat,p.lng]);
+      const rlat=avg(rb.map(p=>p[0])), rlng=avg(rb.map(p=>p[1])); rpos.push([rlat,rlng]);
+      L.marker([rlat,rlng],{icon:mkIcon('r',rSp.size,rn,'種')}).on('click',()=>flyBounds(rb)).addTo(lyR);
+      for (const [sn,st] of Object.entries(sites)){
+        const label = sn==='（潛點未記錄）' ? rn+' '+sn : sn;
+        L.marker([st.lat,st.lng],{icon:mkIcon('s',nSp(st),label,'種')}).on('click',()=>{
+          mapObj.flyTo([st.lat,st.lng],Math.max(mapObj.getZoom(),11),{duration:.8});
+          setTimeout(()=>openSite(cn,rn,sn,st),700);
+        }).addTo(lyS);
+      }
+    }
+    L.marker([avg(rpos.map(p=>p[0])),avg(rpos.map(p=>p[1]))],{icon:mkIcon('c',cSp.size,cn,'種')})
+      .on('click',()=>flyBounds(sBounds,true)).addTo(lyC);
+  }
+  mapObj.on('zoomend',updateLayers); updateLayers();
+}
+function flyBounds(pts,isCountry){
+  const b=L.latLngBounds(pts);
+  let z=mapObj.getBoundsZoom(b,false,[70,70]);
+  z = isCountry ? Math.max(5,Math.min(z,7)) : Math.max(9,Math.min(z,11));
+  mapObj.flyTo(b.getCenter(),z,{duration:1.1});
+}
+function updateLayers(){
+  const z=mapObj.getZoom();
+  const want = z<5 ? lyC : (z<9 ? lyR : lyS);
+  [lyC,lyR,lyS].forEach(l=>{ if(l!==want && mapObj.hasLayer(l)) mapObj.removeLayer(l); });
+  if(!mapObj.hasLayer(want)) want.addTo(mapObj);
+  document.getElementById('mapHint').textContent = z<5 ? '國家：點圖釘放大到各地區' : (z<9 ? '地區：點圖釘放大到各潛點' : '潛點：點圖釘查看拍到的海蛞蝓');
+}
+function mapHome(){ if(mapObj) mapObj.flyTo([14,118],3,{duration:1.2}); }
+
+let mvList=[], mvPos=0;
+function openSite(cn,rn,sn,st){
+  const ids=Object.keys(st.items);
+  document.getElementById('sm-title').textContent = (sn==='（潛點未記錄）'? rn+' '+sn : sn);
+  document.getElementById('sm-sub').textContent = `${cn} · ${rn}　｜　${ids.length} 種　${nPhotos(st)} 張照片`;
+  const body=document.getElementById('sm-body');
+  body.innerHTML = ids.map(id=>DATA.find(x=>String(x.id)===id)).sort((a,b)=>(a.nameSCI||'').localeCompare(b.nameSCI||'')).map(d=>{
+    const arr=st.items[d.id]; const first=arr.find(a=>a.s.image);
+    return `<div class="sm-card" data-id="${d.id}">
+      ${first?`<img loading="lazy" src="${first.s.image}" alt="">`:''}
+      ${arr.length>1?`<span class="n">×${arr.length}</span>`:''}
+      <div class="t"><div class="sm-cn">${d.nameCN||'—'}</div><div class="sm-sci">${d.nameSCI||''}</div></div></div>`;
+  }).join('');
+  body.querySelectorAll('.sm-card').forEach(c=>c.onclick=()=>openMV(st.items[c.dataset.id],c.dataset.id));
+  document.getElementById('siteModal').classList.add('open');
+}
+function closeSite(){document.getElementById('siteModal').classList.remove('open');}
+function openMV(arr,id){
+  mvList=arr.filter(a=>a.s.image).map(a=>({...a,id})); mvPos=0; renderMV();
+  document.getElementById('mapViewer').classList.add('open');
+}
+function renderMV(){
+  const a=mvList[mvPos]; if(!a) return; const d=DATA.find(x=>String(x.id)===a.id);
+  document.getElementById('mv-img').src=a.s.image;
+  document.getElementById('mv-cap').innerHTML =
+    `<b>${d.nameCN}</b>　<i>${d.nameSCI}</i><br>📍 ${a.s.location}　📅 ${a.s.date||''}${a.s.depth?'　深度 '+a.s.depth:''}`+
+    (mvList.length>1?`　(${mvPos+1}/${mvList.length})`:'')+
+    `<br><a onclick="gotoAtlas('${(d.nameSCI||'').replace(/'/g,"")}')">在圖鑑中查看</a>`;
+  document.querySelectorAll('#mapViewer .mv-btn').forEach(b=>b.style.display=mvList.length>1?'':'none');
+}
+function mvShift(n){mvPos=(mvPos+n+mvList.length)%mvList.length;renderMV();}
+function closeMV(){document.getElementById('mapViewer').classList.remove('open');}
+function gotoAtlas(sci){
+  closeMV(); closeSite(); switchView('atlas');
+  const i=document.getElementById('searchInput'); i.value=sci; filterCards(); window.scrollTo(0,0);
+}
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('mapViewer').classList.contains('open')){ if(e.key==='Escape') closeSite(); return; }
+  if(e.key==='Escape') closeMV(); if(e.key==='ArrowRight') mvShift(1); if(e.key==='ArrowLeft') mvShift(-1);
+});
+function switchView(v){
+  const map=v==='map';
+  document.getElementById('tab-atlas').classList.toggle('active',!map);
+  document.getElementById('tab-map').classList.toggle('active',map);
+  document.querySelector('nav.controls').style.display = map?'none':'';
+  document.getElementById('grid').style.display = map?'none':'';
+  document.getElementById('mapView').classList.toggle('show',map);
+  if(map){ if(!mapObj) initMap(); if(mapObj) setTimeout(()=>mapObj.invalidateSize(),50); }
+}
+
 </script>
 </body>
 </html>
