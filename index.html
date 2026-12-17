@@ -2478,8 +2478,8 @@ function renderGrid(items) {
 
     const sightingRows = sightings.map((s,i) => `
       <div class="sighting-row" id="${cardId}-s${i}" style="${i===0?'':'display:none'}">
-        <div class="card-row"><span class="card-label">📍 地點</span><span class="card-value">${s.location||'—'}</span></div>
-        <div class="card-row"><span class="card-label">📅 日期</span><span class="card-value">${s.date||'—'}</span></div>
+        <div class="card-row"><span class="card-label"><svg class="depth-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.500s7-6.100 7-11.800a7 7 0 1 0-14 0c0 5.700 7 11.800 7 11.800z"/><circle cx="12" cy="9.700" r="2.600"/></svg> 地點</span><span class="card-value">${s.location||'—'}</span></div>
+        <div class="card-row"><span class="card-label"><svg class="depth-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"/><path d="M7 2.500v3M15 2.500v3M3 9.500h16"/><circle cx="17.500" cy="17.500" r="4.500" fill="var(--card-bg)"/><path d="M17.500 15.200v2.500l1.700 1"/></svg> 日期</span><span class="card-value">${s.date||'—'}</span></div>
         ${s.depth ? `<div class="card-row"><span class="card-label"><svg class="depth-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.500c1.700-1.600 3.300-1.600 5 0s3.300 1.600 5 0 3.300-1.600 5 0 3.300 1.600 5 0"/><path d="M9 9.500v12"/><path d="M6.500 19l2.500 2.500 2.500-2.500"/><path d="M9 10.500h5.500"/><path d="M9 13.500h3"/><path d="M9 16.500h5.500"/></svg> 深度</span><span class="card-value">${s.depth}</span></div>` : ''}
       </div>`).join('');
 
